@@ -1,0 +1,2266 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Sales Tracker">
+    <title>Daily Store Sales Tracker</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translate(-50%, -16px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .animate-slide-down {
+            animation: slideDown 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col pb-24 md:pb-8">
+
+    <!-- ========================================================= -->
+    <!-- TOP INSTANT OTP NOTIFICATION BANNER                       -->
+    <!-- ========================================================= -->
+    <div id="smsBanner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[70] w-[94%] max-w-md bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 p-3.5 animate-slide-down">
+        <div class="flex items-start justify-between gap-3">
+            <div class="flex items-start gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <i data-lucide="message-square-code" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Verification OTP • Now</div>
+                    <p id="smsBannerText" class="text-xs text-slate-100 mt-0.5 leading-relaxed"></p>
+                    <button type="button" id="btnAutoFillOtp" class="mt-2 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-extrabold transition">
+                        Auto-Fill &amp; Verify OTP
+                    </button>
+                </div>
+            </div>
+            <button type="button" id="btnCloseSmsBanner" class="text-slate-400 hover:text-white p-1 text-sm font-bold">✕</button>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TOAST MESSAGE                                             -->
+    <!-- ========================================================= -->
+    <div id="toast" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[65] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl flex items-center gap-2 max-w-[90vw]">
+        <span id="toastText"></span>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- STRICT OWNER MOBILE OTP LOGIN OVERLAY (9573815906 ONLY)   -->
+    <!-- ========================================================= -->
+    <div id="loginOverlay" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-5">
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                    <i data-lucide="shield-check" class="w-7 h-7"></i>
+                </div>
+                <h1 class="text-xl font-extrabold text-slate-900">Daily Store Sales Tracker</h1>
+                <p class="text-xs text-slate-500">Owner Mobile Verification Required</p>
+            </div>
+
+            <!-- Step 1: Enter Mobile Number -->
+            <form id="otpPhoneForm" class="space-y-3.5" novalidate>
+                <div>
+                    <label for="otpPhoneInput" class="block text-xs font-bold text-slate-700 mb-1.5">Authorized Mobile Number</label>
+                    <div class="flex items-center rounded-xl border border-slate-300 bg-slate-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-indigo-500 overflow-hidden transition">
+                        <span class="px-3 py-2.5 text-sm font-bold text-slate-600 bg-slate-100 border-r border-slate-200">+91</span>
+                        <input type="tel" id="otpPhoneInput" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="9573815906" class="w-full px-3 py-2.5 text-sm font-bold text-slate-900 bg-transparent focus:outline-none tabular-nums">
+                    </div>
+                </div>
+                <button type="submit" id="btnSendOtp" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-500/20 transition active:scale-[0.98]">
+                    Send 6-Digit OTP
+                </button>
+            </form>
+
+            <!-- Step 2: Enter 6-Digit OTP -->
+            <form id="otpVerifyForm" class="hidden space-y-3.5" novalidate>
+                <div class="flex items-center justify-between text-xs bg-indigo-50 border border-indigo-100 rounded-xl px-3 py-2">
+                    <span class="text-slate-700 font-medium">OTP sent to <b id="otpSentPhoneLabel" class="text-indigo-700 tabular-nums"></b></span>
+                    <button type="button" id="btnChangePhone" class="text-indigo-600 font-bold hover:underline">Change</button>
+                </div>
+                <div>
+                    <label for="otpCodeInput" class="block text-xs font-bold text-slate-700 mb-1.5">Enter 6-Digit OTP</label>
+                    <input type="tel" id="otpCodeInput" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="● ● ● ● ● ●" class="w-full px-4 py-3 text-center text-lg font-extrabold tracking-[0.4em] bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums">
+                </div>
+                <button type="submit" id="btnVerifyOtp" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md transition active:scale-[0.98]">
+                    Verify &amp; Unlock App
+                </button>
+                <div class="flex items-center justify-between text-xs pt-1">
+                    <span id="otpTimerText" class="text-slate-500 tabular-nums"></span>
+                    <button type="button" id="btnResendOtp" class="text-indigo-600 font-bold disabled:text-slate-400 disabled:cursor-not-allowed">Resend OTP</button>
+                </div>
+            </form>
+
+            <div id="otpError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2.5 text-center"></div>
+            <div id="otpInfo" class="hidden text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5 text-center"></div>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                <span>Private Owner Access • Auto-Save Enabled</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- STICKY APP HEADER                                         -->
+    <!-- ========================================================= -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
+        <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Daily Store Sales</h1>
+                        <span id="headerUserBadge" class="hidden sm:inline-block text-[11px] font-semibold text-slate-500 tabular-nums"></span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500">
+                        <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span id="syncText">Auto-Save Ready</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="btnOpenTargets" class="px-2.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold inline-flex items-center gap-1.5 transition" title="Set Store Targets">
+                    <i data-lucide="target" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Targets</span>
+                </button>
+                <button type="button" id="btnCopyWhatsApp" class="px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold inline-flex items-center gap-1.5 transition" title="Copy WhatsApp Report">
+                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">WhatsApp</span>
+                </button>
+                <button type="button" id="btnExportCsv" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Export CSV">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                </button>
+                <button type="button" id="btnHelpGuide" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="How to Use">
+                    <i data-lucide="help-circle" class="w-4 h-4"></i>
+                </button>
+                <button type="button" id="btnLogout" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition" title="Lock App">
+                    <i data-lucide="lock" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- MAIN WORKSPACE                                            -->
+    <!-- ========================================================= -->
+    <main class="max-w-6xl w-full mx-auto px-3 sm:px-5 py-4 space-y-5 flex-1">
+
+        <!-- ===================================================== -->
+        <!-- SECTION 1: SUMMARY & TOTAL ACHIEVEMENT (TILL DATE)    -->
+        <!-- ===================================================== -->
+        <section id="summarySection" class="space-y-4">
+            <!-- Total Achievement Till Date Master Card -->
+            <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-lg border border-indigo-900/60 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-indigo-500/25 text-indigo-300 flex items-center justify-center">
+                            <i data-lucide="trophy" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-sm sm:text-base font-extrabold tracking-tight">Total Achievement (Till Date)</h2>
+                            <p class="text-[11px] text-indigo-200/80">Cumulative totals across all logged days vs Target</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="achDaysBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/10 text-indigo-100 border border-white/15 tabular-nums">0 Days Logged</span>
+                        <button type="button" class="open-targets-trigger px-2.5 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-[11px] font-bold transition">Edit Targets</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                    <!-- Store Sale Achievement -->
+                    <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
+                        <div class="flex items-center justify-between gap-1 text-[11px] font-semibold text-indigo-200">
+                            <span>Store Sale</span>
+                            <span id="achStoreSalePct" class="px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-100 text-[10px] font-bold tabular-nums">—</span>
+                        </div>
+                        <div id="achStoreSale" class="text-lg sm:text-xl font-extrabold mt-1 tabular-nums">₹0</div>
+                        <div id="achStoreSaleExact" class="text-[10px] text-slate-300 tabular-nums">₹0</div>
+                        <div id="achStoreSaleTarget" class="text-[10px] text-indigo-200/90 font-semibold mt-1 tabular-nums">Target: Not set</div>
+                    </div>
+
+                    <!-- Bajaj Finance Achievement -->
+                    <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
+                        <div class="flex items-center justify-between gap-1 text-[11px] font-semibold text-amber-200">
+                            <span>Bajaj Finance</span>
+                            <span id="achBajajPct" class="px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-100 text-[10px] font-bold tabular-nums">—</span>
+                        </div>
+                        <div id="achBajaj" class="text-lg sm:text-xl font-extrabold mt-1 tabular-nums">₹0</div>
+                        <div id="achBajajExact" class="text-[10px] text-slate-300 tabular-nums">₹0</div>
+                        <div id="achBajajTarget" class="text-[10px] text-amber-200/90 font-semibold mt-1 tabular-nums">Target: Not set</div>
+                    </div>
+
+                    <!-- Paytm Value Achievement -->
+                    <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
+                        <div class="flex items-center justify-between gap-1 text-[11px] font-semibold text-sky-200">
+                            <span>Paytm Value</span>
+                            <span id="achPaytmPct" class="px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-100 text-[10px] font-bold tabular-nums">—</span>
+                        </div>
+                        <div id="achPaytm" class="text-lg sm:text-xl font-extrabold mt-1 tabular-nums">₹0</div>
+                        <div id="achPaytmExact" class="text-[10px] text-slate-300 tabular-nums">₹0</div>
+                        <div id="achPaytmTarget" class="text-[10px] text-sky-200/90 font-semibold mt-1 tabular-nums">Target: Not set</div>
+                    </div>
+
+                    <!-- Apple Count Achievement -->
+                    <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
+                        <div class="flex items-center justify-between gap-1 text-[11px] font-semibold text-emerald-200">
+                            <span>Apple Count</span>
+                            <span id="achApplePct" class="px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-100 text-[10px] font-bold tabular-nums">—</span>
+                        </div>
+                        <div id="achApple" class="text-lg sm:text-xl font-extrabold mt-1 tabular-nums">0</div>
+                        <div id="achTotalEntries" class="text-[10px] text-slate-300 tabular-nums">0 total entries</div>
+                        <div id="achAppleTarget" class="text-[10px] text-emerald-200/90 font-semibold mt-1 tabular-nums">Target: Not set</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Period Filter Bar & 4 KPI Cards -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-900">Period Breakdown</h3>
+                        <p id="periodSubtitle" class="text-[11px] text-slate-500">Selected Day</p>
+                    </div>
+                    <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+                        <button type="button" data-period="day" class="period-btn px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 text-white transition">Selected Day</button>
+                        <button type="button" data-period="month" class="period-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">This Month</button>
+                        <button type="button" data-period="all" class="period-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">All Time</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                    <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100">
+                        <div class="text-[11px] font-semibold text-indigo-700">Store Sale</div>
+                        <div id="kpiStoreSale" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5 tabular-nums">₹0</div>
+                        <div id="kpiStoreSaleExact" class="text-[10px] text-slate-500 tabular-nums">₹0</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-100">
+                        <div class="text-[11px] font-semibold text-amber-700">Bajaj Finance</div>
+                        <div id="kpiBajaj" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5 tabular-nums">₹0</div>
+                        <div id="kpiBajajExact" class="text-[10px] text-slate-500 tabular-nums">₹0</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-100">
+                        <div class="text-[11px] font-semibold text-sky-700">Paytm Value</div>
+                        <div id="kpiPaytm" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5 tabular-nums">₹0</div>
+                        <div id="kpiPaytmExact" class="text-[10px] text-slate-500 tabular-nums">₹0</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-100">
+                        <div class="text-[11px] font-semibold text-emerald-700">Apple Count</div>
+                        <div id="kpiApple" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5 tabular-nums">0</div>
+                        <div id="kpiEntryCount" class="text-[10px] text-slate-500 tabular-nums">0 entries</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- MAIN 2-COLUMN GRID: ENTRY FORM + DAY LOG / STORES     -->
+        <!-- ===================================================== -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+
+            <!-- ================================================= -->
+            <!-- LEFT COLUMN: DAILY ENTRY FORM                     -->
+            <!-- ================================================= -->
+            <section id="entrySection" class="md:col-span-5 space-y-3.5">
+                <!-- Mobile Quick Total Strip -->
+                <div class="md:hidden bg-indigo-600 text-white rounded-2xl p-3.5 shadow-md space-y-2">
+                    <div class="flex items-center justify-between text-[11px] font-semibold text-indigo-100">
+                        <span>Day Total (<span id="mobileStripDate">--/--/--</span>)</span>
+                        <span id="mobileStripTotal" class="text-sm font-extrabold text-white tabular-nums">₹0</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-[10px] bg-white/10 rounded-xl p-2 tabular-nums">
+                        <div>Bajaj: <b id="mobileStripBajaj">₹0</b></div>
+                        <div>Paytm: <b id="mobileStripPaytm">₹0</b></div>
+                        <div>Apple: <b id="mobileStripApple">0</b></div>
+                    </div>
+                    <div class="pt-1 border-t border-white/15 flex items-center justify-between text-[10px] text-indigo-100 tabular-nums">
+                        <span>Till Date: <b id="mobileAchTotal" class="text-white">₹0</b></span>
+                        <span>B:<b id="mobileAchBajaj">₹0</b> • P:<b id="mobileAchPaytm">₹0</b> • 🍎<b id="mobileAchApple">0</b></span>
+                    </div>
+                </div>
+
+                <!-- Entry Form Card -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <h2 id="formHeading" class="text-base font-extrabold text-slate-900">Add Daily Entry</h2>
+                        <button type="button" id="btnCancelEdit" class="hidden px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">Cancel Edit</button>
+                    </div>
+
+                    <form id="entryForm" class="space-y-4" novalidate>
+                        <input type="hidden" id="editEntryId" value="">
+
+                        <!-- Date -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="formDate" class="text-xs font-bold text-slate-700">
+                                    Date <span id="formDateShort" class="text-indigo-600 tabular-nums"></span>
+                                </label>
+                                <button type="button" id="btnTodayDate" class="text-[11px] font-bold text-indigo-600 hover:underline">Today</button>
+                            </div>
+                            <input type="date" id="formDate" class="w-full px-3.5 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                        </div>
+
+                        <!-- Store Name (Dropdown Only — 9 Stores) -->
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <label for="formStore" class="text-xs font-bold text-slate-700">Store Name <span class="text-rose-500">*</span></label>
+                                <span id="storeProgressBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums">0/9 stores entered</span>
+                            </div>
+                            <select id="formStore" class="w-full px-3.5 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                                <option value="">-- Select a Store --</option>
+                            </select>
+
+                            <!-- Selected Store Cumulative Till-Date Total Card -->
+                            <div id="selectedStoreAchCard" class="hidden mt-2.5 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span id="selectedStoreAchName" class="text-xs font-extrabold text-indigo-950 truncate"></span>
+                                    <span id="selectedStoreAchDays" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700 shrink-0 tabular-nums">0 days</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-1.5 text-[11px] tabular-nums">
+                                    <div class="bg-white/80 rounded-lg px-2 py-1 text-slate-700">Total Sale: <b id="selectedStoreAchSale" class="text-indigo-700">₹0</b></div>
+                                    <div class="bg-white/80 rounded-lg px-2 py-1 text-slate-700">Bajaj: <b id="selectedStoreAchBajaj" class="text-amber-700">₹0</b></div>
+                                    <div class="bg-white/80 rounded-lg px-2 py-1 text-slate-700">Paytm: <b id="selectedStoreAchPaytm" class="text-sky-700">₹0</b></div>
+                                    <div class="bg-white/80 rounded-lg px-2 py-1 text-slate-700">Apple: <b id="selectedStoreAchApple" class="text-emerald-700">0</b></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Store Sale -->
+                        <div>
+                            <label for="formStoreSale" class="block text-xs font-bold text-slate-700 mb-1.5">Store Sale</label>
+                            <div class="flex items-center gap-2">
+                                <div class="relative flex-1">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-bold">₹</span>
+                                    <input type="text" id="formStoreSale" inputmode="text" autocomplete="off" placeholder="10L / 1.2Cr" class="w-full pl-7 pr-3 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                                </div>
+                                <div class="inline-flex rounded-xl bg-slate-100 p-1 gap-0.5 shrink-0">
+                                    <button type="button" data-target="formStoreSale" data-unit="K" class="unit-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">K</button>
+                                    <button type="button" data-target="formStoreSale" data-unit="L" class="unit-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-indigo-700 bg-white shadow-xs transition">L</button>
+                                    <button type="button" data-target="formStoreSale" data-unit="Cr" class="unit-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">Cr</button>
+                                </div>
+                            </div>
+                            <p id="previewStoreSale" class="text-[11px] text-slate-400 mt-1 tabular-nums">e.g., 10L = ₹10.00 L</p>
+                        </div>
+
+                        <!-- Bajaj Finance Value -->
+                        <div>
+                            <label for="formBajaj" class="block text-xs font-bold text-slate-700 mb-1.5">Bajaj Finance Value</label>
+                            <div class="flex items-center gap-2">
+                                <div class="relative flex-1">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-bold">₹</span>
+                                    <input type="text" id="formBajaj" inputmode="text" autocomplete="off" placeholder="3.5L / 50K" class="w-full pl-7 pr-3 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                                </div>
+                                <div class="inline-flex rounded-xl bg-slate-100 p-1 gap-0.5 shrink-0">
+                                    <button type="button" data-target="formBajaj" data-unit="K" class="unit-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">K</button>
+                                    <button type="button" data-target="formBajaj" data-unit="L" class="unit-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-indigo-700 bg-white shadow-xs transition">L</button>
+                                    <button type="button" data-target="formBajaj" data-unit="Cr" class="unit-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">Cr</button>
+                                </div>
+                            </div>
+                            <p id="previewBajaj" class="text-[11px] text-slate-400 mt-1 tabular-nums">Optional (0 if empty)</p>
+                        </div>
+
+                        <!-- Paytm Value -->
+                        <div>
+                            <label for="formPaytm" class="block text-xs font-bold text-slate-700 mb-1.5">Paytm Value</label>
+                            <div class="flex items-center gap-2">
+                                <div class="relative flex-1">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-bold">₹</span>
+                                    <input type="text" id="formPaytm" inputmode="text" autocomplete="off" placeholder="1.2L / 40K" class="w-full pl-7 pr-3 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                                </div>
+                                <div class="inline-flex rounded-xl bg-slate-100 p-1 gap-0.5 shrink-0">
+                                    <button type="button" data-target="formPaytm" data-unit="K" class="unit-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">K</button>
+                                    <button type="button" data-target="formPaytm" data-unit="L" class="unit-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-indigo-700 bg-white shadow-xs transition">L</button>
+                                    <button type="button" data-target="formPaytm" data-unit="Cr" class="unit-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">Cr</button>
+                                </div>
+                            </div>
+                            <p id="previewPaytm" class="text-[11px] text-slate-400 mt-1 tabular-nums">Optional (0 if empty)</p>
+                        </div>
+
+                        <!-- Apple Count -->
+                        <div>
+                            <label for="formApple" class="block text-xs font-bold text-slate-700 mb-1.5">Apple Count</label>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="btnAppleMinus" class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-lg font-extrabold flex items-center justify-center transition active:scale-95">−</button>
+                                <input type="tel" id="formApple" inputmode="numeric" autocomplete="off" placeholder="0" class="flex-1 text-center py-2.5 text-base font-extrabold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums transition">
+                                <button type="button" id="btnApplePlus" class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-lg font-extrabold flex items-center justify-center transition active:scale-95">+</button>
+                            </div>
+                        </div>
+
+                        <div id="formError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+
+                        <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-500/20 inline-flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                            <i data-lucide="save" class="w-4 h-4"></i>
+                            <span id="btnSaveEntryText">Save Daily Entry</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- ================================================= -->
+            <!-- RIGHT COLUMN: DAY-WISE LOG & STORE-WISE SUMMARY   -->
+            <!-- ================================================= -->
+            <section id="recordsSection" class="md:col-span-7 space-y-4">
+                <!-- Desktop View Switcher -->
+                <div class="hidden md:flex items-center justify-between bg-white p-2 rounded-2xl border border-slate-200 shadow-xs">
+                    <div class="inline-flex gap-1.5">
+                        <button type="button" id="desktopTabDayLog" class="py-2 px-3 rounded-xl text-xs font-bold bg-indigo-600 text-white transition inline-flex items-center justify-center gap-1.5">
+                            <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
+                            <span>Day-Wise Log</span>
+                        </button>
+                        <button type="button" id="desktopTabStoreSummary" class="py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition inline-flex items-center justify-center gap-1.5">
+                            <i data-lucide="store" class="w-3.5 h-3.5"></i>
+                            <span>Store-Wise Summary</span>
+                        </button>
+                    </div>
+                    <button type="button" id="btnClearAllTrigger" class="px-3 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 inline-flex items-center gap-1 transition">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Clear All</span>
+                    </button>
+                </div>
+
+                <!-- ============================================= -->
+                <!-- VIEW A: DAY-WISE LOG + ALL STORES MASTER BOARD-->
+                <!-- ============================================= -->
+                <div id="dayLogView" class="space-y-4">
+                    <!-- Master Board: All Stores Target & Achievement -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-4 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+                                    <i data-lucide="target" class="w-4 h-4 text-indigo-400"></i>
+                                    <span>All Stores: Target &amp; Total Achievement</span>
+                                </h3>
+                                <p id="dayLogMasterSubtitle" class="text-[10px] text-slate-300 mt-0.5">Till Date across all 9 stores</p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" class="open-targets-trigger px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold transition">Set Targets</button>
+                                <button type="button" id="btnToggleDayLogStores" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition">Hide Stores</button>
+                            </div>
+                        </div>
+
+                        <!-- Grand Total 4 Metric Tiles -->
+                        <div id="dayLogMasterTotals" class="p-3 sm:p-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 border-b border-slate-200"></div>
+
+                        <!-- 9 Stores Target & Achievement Breakdown -->
+                        <div id="dayLogStoreBreakdownWrap" class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-600 border-b border-slate-200">
+                                        <th class="py-2 px-3">Store Name</th>
+                                        <th class="py-2 px-2 text-right">Target</th>
+                                        <th class="py-2 px-2 text-right">Total Sale</th>
+                                        <th class="py-2 px-2 text-right">Bajaj</th>
+                                        <th class="py-2 px-2 text-right">Paytm</th>
+                                        <th class="py-2 px-2 text-right">Apple</th>
+                                        <th class="py-2 px-3 text-right">Ach %</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dayLogStoreBreakdown" class="divide-y divide-slate-100 tabular-nums"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Mobile Clear All Button -->
+                    <div class="flex md:hidden items-center justify-between px-1">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Daily Entries</h3>
+                        <button type="button" id="btnClearAllMobile" class="text-xs font-bold text-rose-600 hover:underline">Clear All Data</button>
+                    </div>
+
+                    <!-- Day-Wise Grouped Entries List -->
+                    <div id="dayLogContainer" class="space-y-3.5"></div>
+                </div>
+
+                <!-- ============================================= -->
+                <!-- VIEW B: STORE-WISE SUMMARY TABLE              -->
+                <!-- ============================================= -->
+                <div id="storeSummaryView" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-900">Store-Wise Summary (All 9 Stores)</h3>
+                            <p id="storeSummaryPeriodNote" class="text-[11px] text-slate-500">Showing Total Achievement (Till Date)</p>
+                        </div>
+                        <div class="inline-flex bg-slate-100 p-1 rounded-xl gap-1">
+                            <button type="button" data-store-scope="all" class="store-scope-btn px-2.5 py-1 text-[11px] font-bold rounded-lg bg-indigo-600 text-white transition">Till Date</button>
+                            <button type="button" data-store-scope="month" class="store-scope-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">Month</button>
+                            <button type="button" data-store-scope="day" class="store-scope-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">Day</button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                                    <th class="py-2.5 px-3">Store</th>
+                                    <th class="py-2.5 px-2 text-right">Target</th>
+                                    <th class="py-2.5 px-2 text-right">Store Sale</th>
+                                    <th class="py-2.5 px-2 text-right">Bajaj</th>
+                                    <th class="py-2.5 px-2 text-right">Paytm</th>
+                                    <th class="py-2.5 px-2 text-right">Apple</th>
+                                    <th class="py-2.5 px-3 text-right">Ach %</th>
+                                </tr>
+                            </thead>
+                            <tbody id="storeSummaryBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+                            <tfoot id="storeSummaryFoot" class="bg-slate-900 text-white font-bold tabular-nums"></tfoot>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: SET TARGETS (SELECT STORE NAME ONLY)               -->
+    <!-- ========================================================= -->
+    <div id="targetsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
+            <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                        <i data-lucide="target" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Set Store Target</h3>
+                        <p class="text-[11px] text-slate-500">Select store name &amp; enter target (e.g., <b>50L</b>, <b>1.5Cr</b>)</p>
+                    </div>
+                </div>
+                <button type="button" id="btnCloseTargetsModal" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg font-bold">✕</button>
+            </div>
+
+            <form id="targetsForm" class="flex-1 flex flex-col min-h-0" novalidate>
+                <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                    <!-- Target Store Name Selector Only -->
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <label for="targetStoreSelect" class="text-xs font-bold text-slate-700">Target Store Name <span class="text-rose-500">*</span></label>
+                            <span id="targetStoreProgressBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 tabular-nums">0/9 targets set</span>
+                        </div>
+                        <select id="targetStoreSelect" class="w-full px-3.5 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                            <option value="">-- Select a Store --</option>
+                        </select>
+                    </div>
+
+                    <!-- Selected Store Target Fields (Hidden until a store is selected) -->
+                    <div id="targetFieldsWrap" class="hidden space-y-3 pt-1">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="tgtSaleInput" class="block text-xs font-semibold text-slate-700 mb-1">Store Sale Target</label>
+                                <input type="text" id="tgtSaleInput" inputmode="text" autocomplete="off" placeholder="e.g., 50L / 1.5Cr" class="w-full px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                            </div>
+                            <div>
+                                <label for="tgtBajajInput" class="block text-xs font-semibold text-slate-700 mb-1">Bajaj Finance Target</label>
+                                <input type="text" id="tgtBajajInput" inputmode="text" autocomplete="off" placeholder="e.g., 15L / 50K" class="w-full px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                            </div>
+                            <div>
+                                <label for="tgtPaytmInput" class="block text-xs font-semibold text-slate-700 mb-1">Paytm Target</label>
+                                <input type="text" id="tgtPaytmInput" inputmode="text" autocomplete="off" placeholder="e.g., 10L / 40K" class="w-full px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                            </div>
+                            <div>
+                                <label for="tgtAppleInput" class="block text-xs font-semibold text-slate-700 mb-1">Apple Count Target</label>
+                                <input type="tel" id="tgtAppleInput" inputmode="numeric" autocomplete="off" placeholder="e.g., 25" class="w-full px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="px-4 sm:px-5 py-3 border-t border-slate-200 bg-slate-50 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-700 tabular-nums">
+                        <span>All Stores Total Target:</span>
+                        <span id="targetsLiveTotalText" class="text-indigo-700">Sale ₹0 • Bajaj ₹0 • Paytm ₹0 • Apple 0</span>
+                    </div>
+                    <div id="targetsError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" id="btnCancelTargets" class="py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition">Close</button>
+                        <button type="submit" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition active:scale-[0.98]">Save Target</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: HOW TO USE / MOBILE APP GUIDE                      -->
+    <!-- ========================================================= -->
+    <div id="helpModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4 max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-2">
+                <h3 class="text-base font-extrabold text-slate-900">How to Use Daily Sales Tracker</h3>
+                <button type="button" id="btnCloseHelpModal" class="p-1 text-slate-400 hover:text-slate-700 font-bold">✕</button>
+            </div>
+            <div class="space-y-3 text-xs text-slate-600 leading-relaxed">
+                <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-100">
+                    <div class="font-bold text-indigo-900 mb-1">1. Daily Entry &amp; Auto L / Cr</div>
+                    <p>Select your date &amp; store from the dropdown, then type shorthand like <b>10L</b>, <b>1.2Cr</b>, or <b>50K</b> (or tap K / L / Cr buttons). Values auto-calculate in Lakhs &amp; Crores.</p>
+                </div>
+                <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100">
+                    <div class="font-bold text-emerald-900 mb-1">2. Targets &amp; Total Achievement</div>
+                    <p>Tap <b>Targets</b> to select a store and set Store Sale, Bajaj Finance, Paytm &amp; Apple targets. Every daily entry automatically adds up into <b>Total Achievement</b> inside Summary, Day Log, and Stores.</p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="font-bold text-slate-900 mb-1">3. Save on Phone Home Screen</div>
+                    <p><b>Android Chrome:</b> Tap <b>⋮</b> → <b>Add to Home screen</b>.<br><b>iPhone Safari:</b> Tap <b>Share</b> → <b>Add to Home Screen</b>.</p>
+                </div>
+            </div>
+            <button type="button" id="btnGotItHelp" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Got It</button>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: CONFIRM ACTION                                     -->
+    <!-- ========================================================= -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+            <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Confirm</h3>
+            <p id="confirmMessage" class="text-xs text-slate-600 leading-relaxed"></p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" id="btnConfirmCancel" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Cancel</button>
+                <button type="button" id="btnConfirmOk" class="py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MOBILE BOTTOM NAVIGATION BAR                              -->
+    <!-- ========================================================= -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 shadow-lg">
+        <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
+            <button type="button" data-mobile-tab="entry" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-indigo-600 bg-indigo-50 font-bold transition">
+                <i data-lucide="plus-circle" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px]">Add</span>
+            </button>
+            <button type="button" data-mobile-tab="summary" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium transition">
+                <i data-lucide="bar-chart-2" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px]">Summary</span>
+            </button>
+            <button type="button" data-mobile-tab="daylog" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium transition">
+                <i data-lucide="calendar-days" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px]">Day Log</span>
+            </button>
+            <button type="button" data-mobile-tab="stores" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium transition">
+                <i data-lucide="store" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px]">Stores</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- APPLICATION SCRIPT                                        -->
+    <!-- ========================================================= -->
+    <script>
+        // ---------------------------------------------------------
+        // 1. CONSTANTS, STRICT OWNER PHONE & EXACT 9 STORES
+        // ---------------------------------------------------------
+        const ALLOWED_PHONE = '9573815906';
+
+        const STORES = [
+            'Vijay Sales KPHB',
+            'Reliance Retail KPHB',
+            'Bajaj Electronics KPHB',
+            'Lulu Group Lulu Mall',
+            'Tribe by Croma Lulu Mall',
+            'Croma KPHB',
+            'Imagine Sujana Mall',
+            'Bajaj Electronics Sujana Mall',
+            'Reliance Digital Sujana Mall'
+        ];
+
+        const LOCAL_ENTRIES_KEY = 'daily_sales_entries_v3';
+        const LOCAL_TARGETS_KEY = 'daily_sales_targets_v3';
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'daily-store-sales-tracker';
+
+        // ---------------------------------------------------------
+        // 2. DATE, PHONE & INDIAN CURRENCY HELPERS
+        // ---------------------------------------------------------
+        function getTodayISO() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function normalizeIndianPhone(raw) {
+            let digits = String(raw || '').replace(/\D/g, '');
+            if (digits.length === 12 && digits.startsWith('91')) {
+                digits = digits.slice(2);
+            } else if (digits.length === 11 && digits.startsWith('0')) {
+                digits = digits.slice(1);
+            }
+            return digits;
+        }
+
+        function formatShortDate(isoStr) {
+            if (!isoStr || typeof isoStr !== 'string') return '--/--/--';
+            const parts = isoStr.split('-');
+            if (parts.length !== 3) return isoStr;
+            return `${parts[2]}/${parts[1]}/${parts[0].slice(-2)}`;
+        }
+
+        function formatMonthLabel(isoStr) {
+            if (!isoStr) return 'This Month';
+            const parts = isoStr.split('-');
+            if (parts.length !== 3) return 'This Month';
+            const d = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+            return d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+        }
+
+        function parseIndianAmount(raw) {
+            const str = String(raw || '').trim();
+            if (!str) return { valid: true, value: 0 };
+
+            const cleaned = str.replace(/[₹,\s]/g, '').toLowerCase();
+            if (!cleaned) return { valid: true, value: 0 };
+
+            const match = cleaned.match(/^(\d*\.?\d+)(cr|crore|crores|l|lac|lacs|lakh|lakhs|k|thousand)?$/i);
+            if (!match) return { valid: false, value: 0 };
+
+            const num = parseFloat(match[1]);
+            if (isNaN(num) || num < 0) return { valid: false, value: 0 };
+
+            const unit = (match[2] || '').toLowerCase();
+            let multiplier = 1;
+            if (unit === 'cr' || unit === 'crore' || unit === 'crores') {
+                multiplier = 10000000;
+            } else if (unit === 'l' || unit === 'lac' || unit === 'lacs' || unit === 'lakh' || unit === 'lakhs') {
+                multiplier = 100000;
+            } else if (unit === 'k' || unit === 'thousand') {
+                multiplier = 1000;
+            }
+
+            return { valid: true, value: Math.round(num * multiplier) };
+        }
+
+        function formatIndianShort(amount) {
+            const val = Number(amount) || 0;
+            if (val === 0) return '₹0';
+            const abs = Math.abs(val);
+            const sign = val < 0 ? '-' : '';
+            if (abs >= 10000000) return `${sign}₹${(abs / 10000000).toFixed(2)} Cr`;
+            if (abs >= 100000) return `${sign}₹${(abs / 100000).toFixed(2)} L`;
+            if (abs >= 1000) return `${sign}₹${(abs / 1000).toFixed(2)} K`;
+            return `${sign}₹${abs.toLocaleString('en-IN')}`;
+        }
+
+        function formatIndianExact(amount) {
+            const val = Number(amount) || 0;
+            return '₹' + Math.round(val).toLocaleString('en-IN');
+        }
+
+        function amountToEditableText(amount) {
+            const val = Number(amount) || 0;
+            if (val === 0) return '';
+            if (val >= 10000000) return `${parseFloat((val / 10000000).toFixed(4))}Cr`;
+            if (val >= 100000) return `${parseFloat((val / 100000).toFixed(4))}L`;
+            if (val >= 1000) return `${parseFloat((val / 1000).toFixed(4))}K`;
+            return String(val);
+        }
+
+        function calcPct(achieved, target) {
+            const t = Number(target) || 0;
+            const a = Number(achieved) || 0;
+            if (t <= 0) return 0;
+            return Math.round((a / t) * 100);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // ---------------------------------------------------------
+        // 3. APPLICATION STATE
+        // ---------------------------------------------------------
+        let entries = [];
+        let storeTargets = {};
+        let selectedDate = getTodayISO();
+        let activePeriod = 'day'; // 'day' | 'month' | 'all'
+        let storeSummaryScope = 'all'; // 'all' | 'month' | 'day'
+        let desktopView = 'daylog'; // 'daylog' | 'stores'
+        let mobileTab = 'entry'; // 'entry' | 'summary' | 'daylog' | 'stores'
+        let showDayLogStoreBreakdown = true;
+
+        // OTP State
+        let activeOtpCode = '';
+        let otpExpiresAt = 0;
+        let otpResendTimer = null;
+        let pendingOtpPhone = '';
+
+        // Cloud Sync State
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let fsMod = null;
+        let unsubscribeEntries = null;
+        let unsubscribeTargets = null;
+        let toastTimeout = null;
+        let confirmCallback = null;
+
+        // ---------------------------------------------------------
+        // 4. DOM REFERENCES
+        // ---------------------------------------------------------
+        const el = {
+            smsBanner: document.getElementById('smsBanner'),
+            smsBannerText: document.getElementById('smsBannerText'),
+            btnCloseSmsBanner: document.getElementById('btnCloseSmsBanner'),
+            btnAutoFillOtp: document.getElementById('btnAutoFillOtp'),
+            toast: document.getElementById('toast'),
+            toastText: document.getElementById('toastText'),
+
+            loginOverlay: document.getElementById('loginOverlay'),
+            otpPhoneForm: document.getElementById('otpPhoneForm'),
+            otpPhoneInput: document.getElementById('otpPhoneInput'),
+            btnSendOtp: document.getElementById('btnSendOtp'),
+            otpVerifyForm: document.getElementById('otpVerifyForm'),
+            otpSentPhoneLabel: document.getElementById('otpSentPhoneLabel'),
+            btnChangePhone: document.getElementById('btnChangePhone'),
+            otpCodeInput: document.getElementById('otpCodeInput'),
+            btnVerifyOtp: document.getElementById('btnVerifyOtp'),
+            otpTimerText: document.getElementById('otpTimerText'),
+            btnResendOtp: document.getElementById('btnResendOtp'),
+            otpError: document.getElementById('otpError'),
+            otpInfo: document.getElementById('otpInfo'),
+
+            syncDot: document.getElementById('syncDot'),
+            syncText: document.getElementById('syncText'),
+            headerUserBadge: document.getElementById('headerUserBadge'),
+            btnOpenTargets: document.getElementById('btnOpenTargets'),
+            btnCopyWhatsApp: document.getElementById('btnCopyWhatsApp'),
+            btnExportCsv: document.getElementById('btnExportCsv'),
+            btnHelpGuide: document.getElementById('btnHelpGuide'),
+            btnLogout: document.getElementById('btnLogout'),
+
+            summarySection: document.getElementById('summarySection'),
+            entrySection: document.getElementById('entrySection'),
+            recordsSection: document.getElementById('recordsSection'),
+
+            achDaysBadge: document.getElementById('achDaysBadge'),
+            achStoreSale: document.getElementById('achStoreSale'),
+            achStoreSaleExact: document.getElementById('achStoreSaleExact'),
+            achStoreSalePct: document.getElementById('achStoreSalePct'),
+            achStoreSaleTarget: document.getElementById('achStoreSaleTarget'),
+            achBajaj: document.getElementById('achBajaj'),
+            achBajajExact: document.getElementById('achBajajExact'),
+            achBajajPct: document.getElementById('achBajajPct'),
+            achBajajTarget: document.getElementById('achBajajTarget'),
+            achPaytm: document.getElementById('achPaytm'),
+            achPaytmExact: document.getElementById('achPaytmExact'),
+            achPaytmPct: document.getElementById('achPaytmPct'),
+            achPaytmTarget: document.getElementById('achPaytmTarget'),
+            achApple: document.getElementById('achApple'),
+            achTotalEntries: document.getElementById('achTotalEntries'),
+            achApplePct: document.getElementById('achApplePct'),
+            achAppleTarget: document.getElementById('achAppleTarget'),
+
+            periodSubtitle: document.getElementById('periodSubtitle'),
+            kpiStoreSale: document.getElementById('kpiStoreSale'),
+            kpiStoreSaleExact: document.getElementById('kpiStoreSaleExact'),
+            kpiBajaj: document.getElementById('kpiBajaj'),
+            kpiBajajExact: document.getElementById('kpiBajajExact'),
+            kpiPaytm: document.getElementById('kpiPaytm'),
+            kpiPaytmExact: document.getElementById('kpiPaytmExact'),
+            kpiApple: document.getElementById('kpiApple'),
+            kpiEntryCount: document.getElementById('kpiEntryCount'),
+
+            mobileStripDate: document.getElementById('mobileStripDate'),
+            mobileStripTotal: document.getElementById('mobileStripTotal'),
+            mobileStripBajaj: document.getElementById('mobileStripBajaj'),
+            mobileStripPaytm: document.getElementById('mobileStripPaytm'),
+            mobileStripApple: document.getElementById('mobileStripApple'),
+            mobileAchTotal: document.getElementById('mobileAchTotal'),
+            mobileAchBajaj: document.getElementById('mobileAchBajaj'),
+            mobileAchPaytm: document.getElementById('mobileAchPaytm'),
+            mobileAchApple: document.getElementById('mobileAchApple'),
+
+            formHeading: document.getElementById('formHeading'),
+            btnCancelEdit: document.getElementById('btnCancelEdit'),
+            entryForm: document.getElementById('entryForm'),
+            editEntryId: document.getElementById('editEntryId'),
+            formDate: document.getElementById('formDate'),
+            formDateShort: document.getElementById('formDateShort'),
+            btnTodayDate: document.getElementById('btnTodayDate'),
+            formStore: document.getElementById('formStore'),
+            storeProgressBadge: document.getElementById('storeProgressBadge'),
+            selectedStoreAchCard: document.getElementById('selectedStoreAchCard'),
+            selectedStoreAchName: document.getElementById('selectedStoreAchName'),
+            selectedStoreAchDays: document.getElementById('selectedStoreAchDays'),
+            selectedStoreAchSale: document.getElementById('selectedStoreAchSale'),
+            selectedStoreAchBajaj: document.getElementById('selectedStoreAchBajaj'),
+            selectedStoreAchPaytm: document.getElementById('selectedStoreAchPaytm'),
+            selectedStoreAchApple: document.getElementById('selectedStoreAchApple'),
+            formStoreSale: document.getElementById('formStoreSale'),
+            previewStoreSale: document.getElementById('previewStoreSale'),
+            formBajaj: document.getElementById('formBajaj'),
+            previewBajaj: document.getElementById('previewBajaj'),
+            formPaytm: document.getElementById('formPaytm'),
+            previewPaytm: document.getElementById('previewPaytm'),
+            formApple: document.getElementById('formApple'),
+            btnAppleMinus: document.getElementById('btnAppleMinus'),
+            btnApplePlus: document.getElementById('btnApplePlus'),
+            formError: document.getElementById('formError'),
+            btnSaveEntryText: document.getElementById('btnSaveEntryText'),
+
+            desktopTabDayLog: document.getElementById('desktopTabDayLog'),
+            desktopTabStoreSummary: document.getElementById('desktopTabStoreSummary'),
+            btnClearAllTrigger: document.getElementById('btnClearAllTrigger'),
+            btnClearAllMobile: document.getElementById('btnClearAllMobile'),
+            dayLogView: document.getElementById('dayLogView'),
+            dayLogMasterSubtitle: document.getElementById('dayLogMasterSubtitle'),
+            btnToggleDayLogStores: document.getElementById('btnToggleDayLogStores'),
+            dayLogMasterTotals: document.getElementById('dayLogMasterTotals'),
+            dayLogStoreBreakdownWrap: document.getElementById('dayLogStoreBreakdownWrap'),
+            dayLogStoreBreakdown: document.getElementById('dayLogStoreBreakdown'),
+            dayLogContainer: document.getElementById('dayLogContainer'),
+            storeSummaryView: document.getElementById('storeSummaryView'),
+            storeSummaryPeriodNote: document.getElementById('storeSummaryPeriodNote'),
+            storeSummaryBody: document.getElementById('storeSummaryBody'),
+            storeSummaryFoot: document.getElementById('storeSummaryFoot'),
+
+            targetsModal: document.getElementById('targetsModal'),
+            btnCloseTargetsModal: document.getElementById('btnCloseTargetsModal'),
+            btnCancelTargets: document.getElementById('btnCancelTargets'),
+            targetsForm: document.getElementById('targetsForm'),
+            targetStoreSelect: document.getElementById('targetStoreSelect'),
+            targetStoreProgressBadge: document.getElementById('targetStoreProgressBadge'),
+            targetFieldsWrap: document.getElementById('targetFieldsWrap'),
+            tgtSaleInput: document.getElementById('tgtSaleInput'),
+            tgtBajajInput: document.getElementById('tgtBajajInput'),
+            tgtPaytmInput: document.getElementById('tgtPaytmInput'),
+            tgtAppleInput: document.getElementById('tgtAppleInput'),
+            targetsLiveTotalText: document.getElementById('targetsLiveTotalText'),
+            targetsError: document.getElementById('targetsError'),
+
+            helpModal: document.getElementById('helpModal'),
+            btnCloseHelpModal: document.getElementById('btnCloseHelpModal'),
+            btnGotItHelp: document.getElementById('btnGotItHelp'),
+
+            confirmModal: document.getElementById('confirmModal'),
+            confirmTitle: document.getElementById('confirmTitle'),
+            confirmMessage: document.getElementById('confirmMessage'),
+            btnConfirmCancel: document.getElementById('btnConfirmCancel'),
+            btnConfirmOk: document.getElementById('btnConfirmOk')
+        };
+
+        // ---------------------------------------------------------
+        // 5. LOCAL + CLOUD STORAGE (ZERO-SETUP AUTO-SAVE)
+        // ---------------------------------------------------------
+        function setSyncBadge(text, colorClass) {
+            el.syncText.textContent = text;
+            el.syncDot.className = `w-2 h-2 rounded-full ${colorClass}`;
+        }
+
+        function loadFromLocal() {
+            try {
+                const rawEntries = localStorage.getItem(LOCAL_ENTRIES_KEY);
+                if (rawEntries) {
+                    const parsed = JSON.parse(rawEntries);
+                    if (Array.isArray(parsed)) entries = parsed;
+                }
+                const rawTargets = localStorage.getItem(LOCAL_TARGETS_KEY);
+                if (rawTargets) {
+                    const parsedT = JSON.parse(rawTargets);
+                    if (parsedT && typeof parsedT === 'object') storeTargets = parsedT;
+                }
+            } catch (e) {
+                console.warn('Local load error:', e);
+            }
+        }
+
+        function saveToLocal() {
+            try {
+                localStorage.setItem(LOCAL_ENTRIES_KEY, JSON.stringify(entries));
+                localStorage.setItem(LOCAL_TARGETS_KEY, JSON.stringify(storeTargets));
+            } catch (e) {
+                console.warn('Local save error:', e);
+            }
+        }
+
+        async function saveEntryToCloud(item) {
+            saveToLocal();
+            if (!db || !currentUser || !fsMod) {
+                setSyncBadge('Saved on Device', 'bg-emerald-500');
+                return;
+            }
+            try {
+                setSyncBadge('Syncing...', 'bg-amber-400');
+                const ref = fsMod.doc(db, 'artifacts', appId, 'users', currentUser.uid, 'sales_entries', item.id);
+                await fsMod.setDoc(ref, item, { merge: true });
+                setSyncBadge('Cloud Saved', 'bg-emerald-500');
+            } catch (err) {
+                console.warn('Cloud save entry error:', err);
+                setSyncBadge('Saved on Device', 'bg-emerald-500');
+            }
+        }
+
+        async function deleteEntryFromCloud(id) {
+            saveToLocal();
+            if (!db || !currentUser || !fsMod) return;
+            try {
+                const ref = fsMod.doc(db, 'artifacts', appId, 'users', currentUser.uid, 'sales_entries', id);
+                await fsMod.deleteDoc(ref);
+            } catch (err) {
+                console.warn('Cloud delete entry error:', err);
+            }
+        }
+
+        async function saveTargetsToCloud(targetsObj) {
+            saveToLocal();
+            if (!db || !currentUser || !fsMod) {
+                setSyncBadge('Saved on Device', 'bg-emerald-500');
+                return;
+            }
+            try {
+                setSyncBadge('Syncing...', 'bg-amber-400');
+                const ref = fsMod.doc(db, 'artifacts', appId, 'users', currentUser.uid, 'settings', 'store_targets');
+                await fsMod.setDoc(ref, { targets: targetsObj, updatedAt: Date.now() }, { merge: true });
+                setSyncBadge('Cloud Saved', 'bg-emerald-500');
+            } catch (err) {
+                console.warn('Cloud save targets error:', err);
+                setSyncBadge('Saved on Device', 'bg-emerald-500');
+            }
+        }
+
+        async function initCloudStorage() {
+            loadFromLocal();
+            renderAll();
+            setSyncBadge('Device Auto-Save', 'bg-emerald-500');
+        }
+
+        // ---------------------------------------------------------
+        // 6. UI HELPERS (TOAST, CLIPBOARD, MODALS, OTP)
+        // ---------------------------------------------------------
+        function showToast(msg, isError = false) {
+            el.toastText.textContent = msg;
+            el.toast.className = `fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[65] px-4 py-2.5 rounded-xl text-white text-xs font-semibold shadow-xl flex items-center gap-2 max-w-[90vw] ${isError ? 'bg-rose-600' : 'bg-slate-900'}`;
+            el.toast.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                el.toast.classList.add('hidden');
+            }, 2800);
+        }
+
+        function copyToClipboard(text, successMsg) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(successMsg || 'Copied!');
+            } catch (err) {
+                showToast('Could not copy text.', true);
+            }
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            el.confirmTitle.textContent = title;
+            el.confirmMessage.textContent = message;
+            confirmCallback = onConfirm;
+            el.confirmModal.classList.remove('hidden');
+            el.confirmModal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            el.confirmModal.classList.add('hidden');
+            el.confirmModal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        function showSmsBanner(phone, otp) {
+            el.smsBannerText.innerHTML = `Your Daily Store Sales Tracker OTP for <b>+91 ${escapeHtml(phone)}</b> is <b class="text-emerald-400 tracking-widest text-sm">${escapeHtml(otp)}</b>`;
+            el.smsBanner.classList.remove('hidden');
+        }
+
+        function hideSmsBanner() {
+            el.smsBanner.classList.add('hidden');
+        }
+
+        function resetOtpStep() {
+            clearInterval(otpResendTimer);
+            activeOtpCode = '';
+            pendingOtpPhone = '';
+            hideSmsBanner();
+            el.otpError.classList.add('hidden');
+            el.otpInfo.classList.add('hidden');
+            el.otpVerifyForm.classList.add('hidden');
+            el.otpPhoneForm.classList.remove('hidden');
+            el.otpCodeInput.value = '';
+        }
+
+        function triggerSendOtp(rawPhone) {
+            el.otpError.classList.add('hidden');
+            el.otpInfo.classList.add('hidden');
+            const cleanPhone = normalizeIndianPhone(rawPhone);
+
+            if (cleanPhone.length !== 10) {
+                el.otpError.textContent = 'Please enter a valid 10-digit mobile number.';
+                el.otpError.classList.remove('hidden');
+                return;
+            }
+            if (cleanPhone !== ALLOWED_PHONE) {
+                el.otpError.textContent = 'Access Denied! Only the authorized owner mobile number is allowed.';
+                el.otpError.classList.remove('hidden');
+                return;
+            }
+
+            pendingOtpPhone = cleanPhone;
+            activeOtpCode = String(Math.floor(100000 + Math.random() * 900000));
+            otpExpiresAt = Date.now() + 5 * 60 * 1000;
+
+            el.otpSentPhoneLabel.textContent = `+91 ${cleanPhone}`;
+            el.otpPhoneForm.classList.add('hidden');
+            el.otpVerifyForm.classList.remove('hidden');
+            el.otpCodeInput.value = '';
+            el.otpCodeInput.focus();
+
+            el.otpInfo.innerHTML = `
+                <div>Your 6-digit OTP is <b class="tracking-widest text-sm text-emerald-900">${escapeHtml(activeOtpCode)}</b></div>
+                <button type="button" id="btnInlineAutoFillOtp" class="mt-2 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                    Tap to Auto-Fill &amp; Unlock
+                </button>
+            `;
+            el.otpInfo.classList.remove('hidden');
+
+            const inlineBtn = document.getElementById('btnInlineAutoFillOtp');
+            if (inlineBtn) {
+                inlineBtn.addEventListener('click', () => {
+                    el.otpCodeInput.value = activeOtpCode;
+                    verifyOtpNow();
+                });
+            }
+
+            showSmsBanner(cleanPhone, activeOtpCode);
+
+            let secs = 30;
+            el.btnResendOtp.disabled = true;
+            el.otpTimerText.textContent = `Resend in ${secs}s`;
+            clearInterval(otpResendTimer);
+            otpResendTimer = setInterval(() => {
+                secs -= 1;
+                if (secs <= 0) {
+                    clearInterval(otpResendTimer);
+                    el.btnResendOtp.disabled = false;
+                    el.otpTimerText.textContent = 'Ready to resend';
+                } else {
+                    el.otpTimerText.textContent = `Resend in ${secs}s`;
+                }
+            }, 1000);
+        }
+
+        function verifyOtpNow() {
+            el.otpError.classList.add('hidden');
+            const entered = String(el.otpCodeInput.value || '').trim();
+
+            if (pendingOtpPhone !== ALLOWED_PHONE) {
+                el.otpError.textContent = 'Access Denied! Unauthorized mobile number.';
+                el.otpError.classList.remove('hidden');
+                return;
+            }
+            if (entered.length !== 6) {
+                el.otpError.textContent = 'Please enter the 6-digit OTP.';
+                el.otpError.classList.remove('hidden');
+                return;
+            }
+            if (Date.now() > otpExpiresAt) {
+                el.otpError.textContent = 'OTP expired. Please tap Resend OTP.';
+                el.otpError.classList.remove('hidden');
+                return;
+            }
+            if (entered !== activeOtpCode) {
+                el.otpError.textContent = 'Incorrect OTP. Please check and try again.';
+                el.otpError.classList.remove('hidden');
+                return;
+            }
+
+            clearInterval(otpResendTimer);
+            hideSmsBanner();
+            el.headerUserBadge.textContent = `• +91 ${ALLOWED_PHONE}`;
+            el.loginOverlay.classList.add('hidden');
+            el.otpCodeInput.value = '';
+            showToast(`Verified! Welcome (+91 ${ALLOWED_PHONE})`);
+        }
+
+        // ---------------------------------------------------------
+        // 7. DATA AGGREGATION HELPERS
+        // ---------------------------------------------------------
+        function getStoreTarget(storeName) {
+            const t = storeTargets[storeName] || {};
+            return {
+                storeSale: Number(t.storeSale) || 0,
+                bajaj: Number(t.bajaj) || 0,
+                paytm: Number(t.paytm) || 0,
+                apple: Number(t.apple) || 0
+            };
+        }
+
+        function getTotalTargets() {
+            return STORES.reduce((acc, store) => {
+                const t = getStoreTarget(store);
+                acc.storeSale += t.storeSale;
+                acc.bajaj += t.bajaj;
+                acc.paytm += t.paytm;
+                acc.apple += t.apple;
+                return acc;
+            }, { storeSale: 0, bajaj: 0, paytm: 0, apple: 0 });
+        }
+
+        function getFilteredEntries(scope) {
+            if (scope === 'day') {
+                return entries.filter(x => x.date === selectedDate);
+            }
+            if (scope === 'month') {
+                const prefix = (selectedDate || getTodayISO()).slice(0, 7);
+                return entries.filter(x => String(x.date || '').startsWith(prefix));
+            }
+            return entries.slice();
+        }
+
+        function sumEntries(list) {
+            return list.reduce((acc, x) => {
+                acc.storeSale += Number(x.storeSale) || 0;
+                acc.bajaj += Number(x.bajaj) || 0;
+                acc.paytm += Number(x.paytm) || 0;
+                acc.apple += Number(x.apple) || 0;
+                return acc;
+            }, { storeSale: 0, bajaj: 0, paytm: 0, apple: 0 });
+        }
+
+        function getTillDateTotals() {
+            const sums = sumEntries(entries);
+            const uniqueDates = new Set(entries.map(x => x.date));
+            return {
+                ...sums,
+                daysCount: uniqueDates.size,
+                entryCount: entries.length
+            };
+        }
+
+        // ---------------------------------------------------------
+        // 8. RENDERING FUNCTIONS
+        // ---------------------------------------------------------
+        function renderTotalAchievementBoard() {
+            const ach = getTillDateTotals();
+            const tgt = getTotalTargets();
+
+            el.achDaysBadge.textContent = `${ach.daysCount} ${ach.daysCount === 1 ? 'Day' : 'Days'} Logged`;
+
+            el.achStoreSale.textContent = formatIndianShort(ach.storeSale);
+            el.achStoreSaleExact.textContent = formatIndianExact(ach.storeSale);
+            el.achStoreSalePct.textContent = tgt.storeSale > 0 ? `${calcPct(ach.storeSale, tgt.storeSale)}%` : '—';
+            el.achStoreSaleTarget.textContent = tgt.storeSale > 0 ? `Target: ${formatIndianShort(tgt.storeSale)}` : 'Target: Not set';
+
+            el.achBajaj.textContent = formatIndianShort(ach.bajaj);
+            el.achBajajExact.textContent = formatIndianExact(ach.bajaj);
+            el.achBajajPct.textContent = tgt.bajaj > 0 ? `${calcPct(ach.bajaj, tgt.bajaj)}%` : '—';
+            el.achBajajTarget.textContent = tgt.bajaj > 0 ? `Target: ${formatIndianShort(tgt.bajaj)}` : 'Target: Not set';
+
+            el.achPaytm.textContent = formatIndianShort(ach.paytm);
+            el.achPaytmExact.textContent = formatIndianExact(ach.paytm);
+            el.achPaytmPct.textContent = tgt.paytm > 0 ? `${calcPct(ach.paytm, tgt.paytm)}%` : '—';
+            el.achPaytmTarget.textContent = tgt.paytm > 0 ? `Target: ${formatIndianShort(tgt.paytm)}` : 'Target: Not set';
+
+            el.achApple.textContent = String(ach.apple);
+            el.achTotalEntries.textContent = `${ach.entryCount} ${ach.entryCount === 1 ? 'entry' : 'entries'}`;
+            el.achApplePct.textContent = tgt.apple > 0 ? `${calcPct(ach.apple, tgt.apple)}%` : '—';
+            el.achAppleTarget.textContent = tgt.apple > 0 ? `Target: ${tgt.apple}` : 'Target: Not set';
+
+            // Mobile quick strip till-date row
+            el.mobileAchTotal.textContent = formatIndianShort(ach.storeSale);
+            el.mobileAchBajaj.textContent = formatIndianShort(ach.bajaj);
+            el.mobileAchPaytm.textContent = formatIndianShort(ach.paytm);
+            el.mobileAchApple.textContent = String(ach.apple);
+        }
+
+        function renderKPIs() {
+            const list = getFilteredEntries(activePeriod);
+            const sums = sumEntries(list);
+
+            if (activePeriod === 'day') {
+                el.periodSubtitle.textContent = `Selected Day (${formatShortDate(selectedDate)})`;
+            } else if (activePeriod === 'month') {
+                el.periodSubtitle.textContent = `Month of ${formatMonthLabel(selectedDate)}`;
+            } else {
+                el.periodSubtitle.textContent = 'All Time Cumulative';
+            }
+
+            el.kpiStoreSale.textContent = formatIndianShort(sums.storeSale);
+            el.kpiStoreSaleExact.textContent = formatIndianExact(sums.storeSale);
+            el.kpiBajaj.textContent = formatIndianShort(sums.bajaj);
+            el.kpiBajajExact.textContent = formatIndianExact(sums.bajaj);
+            el.kpiPaytm.textContent = formatIndianShort(sums.paytm);
+            el.kpiPaytmExact.textContent = formatIndianExact(sums.paytm);
+            el.kpiApple.textContent = String(sums.apple);
+            el.kpiEntryCount.textContent = `${list.length} ${list.length === 1 ? 'entry' : 'entries'}`;
+
+            // Mobile Strip always shows Selected Day
+            const daySums = sumEntries(getFilteredEntries('day'));
+            el.mobileStripDate.textContent = formatShortDate(selectedDate);
+            el.mobileStripTotal.textContent = formatIndianShort(daySums.storeSale);
+            el.mobileStripBajaj.textContent = formatIndianShort(daySums.bajaj);
+            el.mobileStripPaytm.textContent = formatIndianShort(daySums.paytm);
+            el.mobileStripApple.textContent = String(daySums.apple);
+        }
+
+        function renderStoreDropdown() {
+            const currentVal = el.formStore.value;
+            const enteredToday = new Set(entries.filter(x => x.date === selectedDate).map(x => x.store));
+
+            let html = '<option value="">-- Select a Store --</option>';
+            STORES.forEach(store => {
+                const done = enteredToday.has(store);
+                const label = done ? `✓ ${store}` : store;
+                html += `<option value="${escapeHtml(store)}">${escapeHtml(label)}</option>`;
+            });
+            el.formStore.innerHTML = html;
+            if (currentVal && STORES.includes(currentVal)) {
+                el.formStore.value = currentVal;
+            }
+            el.storeProgressBadge.textContent = `${enteredToday.size}/${STORES.length} stores entered`;
+        }
+
+        function renderSelectedStoreAchievement() {
+            const store = el.formStore.value;
+            if (!store || !STORES.includes(store)) {
+                el.selectedStoreAchCard.classList.add('hidden');
+                return;
+            }
+            const storeItems = entries.filter(x => x.store === store);
+            const sums = sumEntries(storeItems);
+            const days = new Set(storeItems.map(x => x.date)).size;
+
+            el.selectedStoreAchName.textContent = `${store} — Till Date`;
+            el.selectedStoreAchDays.textContent = `${days} ${days === 1 ? 'day' : 'days'}`;
+            el.selectedStoreAchSale.textContent = formatIndianShort(sums.storeSale);
+            el.selectedStoreAchBajaj.textContent = formatIndianShort(sums.bajaj);
+            el.selectedStoreAchPaytm.textContent = formatIndianShort(sums.paytm);
+            el.selectedStoreAchApple.textContent = String(sums.apple);
+            el.selectedStoreAchCard.classList.remove('hidden');
+        }
+
+        function renderDayLogMasterBoard() {
+            const ach = getTillDateTotals();
+            const tgt = getTotalTargets();
+
+            el.dayLogMasterSubtitle.textContent = `Till Date (${ach.daysCount} ${ach.daysCount === 1 ? 'Day' : 'Days'}) • All ${STORES.length} Stores`;
+            el.btnToggleDayLogStores.textContent = showDayLogStoreBreakdown ? 'Hide Stores' : 'Show Stores';
+            el.dayLogStoreBreakdownWrap.classList.toggle('hidden', !showDayLogStoreBreakdown);
+
+            const makeTile = (label, achStr, tgtNum, tgtStr, pct, barColor) => {
+                const barWidth = Math.min(100, pct);
+                return `
+                    <div class="bg-white rounded-xl p-2.5 border border-slate-200">
+                        <div class="flex items-center justify-between text-[10px] font-bold text-slate-500">
+                            <span>${label}</span>
+                            <span class="text-slate-900 tabular-nums">${tgtNum > 0 ? pct + '%' : '—'}</span>
+                        </div>
+                        <div class="text-sm font-extrabold text-slate-900 mt-0.5 tabular-nums">${achStr}</div>
+                        <div class="text-[10px] text-slate-500 tabular-nums">Tgt: ${tgtNum > 0 ? tgtStr : 'Not set'}</div>
+                        <div class="w-full h-1.5 bg-slate-100 rounded-full mt-1.5 overflow-hidden">
+                            <div class="h-full ${barColor} rounded-full" style="width:${barWidth}%"></div>
+                        </div>
+                    </div>
+                `;
+            };
+
+            el.dayLogMasterTotals.innerHTML = [
+                makeTile('Store Sale', formatIndianShort(ach.storeSale), tgt.storeSale, formatIndianShort(tgt.storeSale), calcPct(ach.storeSale, tgt.storeSale), 'bg-indigo-600'),
+                makeTile('Bajaj Finance', formatIndianShort(ach.bajaj), tgt.bajaj, formatIndianShort(tgt.bajaj), calcPct(ach.bajaj, tgt.bajaj), 'bg-amber-500'),
+                makeTile('Paytm Value', formatIndianShort(ach.paytm), tgt.paytm, formatIndianShort(tgt.paytm), calcPct(ach.paytm, tgt.paytm), 'bg-sky-500'),
+                makeTile('Apple Count', String(ach.apple), tgt.apple, String(tgt.apple), calcPct(ach.apple, tgt.apple), 'bg-emerald-500')
+            ].join('');
+
+            let rowsHtml = '';
+            STORES.forEach(store => {
+                const items = entries.filter(x => x.store === store);
+                const sums = sumEntries(items);
+                const t = getStoreTarget(store);
+                const pct = calcPct(sums.storeSale, t.storeSale);
+                const pctBadge = t.storeSale > 0
+                    ? `<span class="px-1.5 py-0.5 rounded font-bold text-[10px] ${pct >= 100 ? 'bg-emerald-100 text-emerald-700' : pct >= 50 ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-700'}">${pct}%</span>`
+                    : '<span class="text-slate-400">—</span>';
+
+                rowsHtml += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2 px-3 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(store)}</td>
+                        <td class="py-2 px-2 text-right text-slate-500 whitespace-nowrap">${t.storeSale > 0 ? formatIndianShort(t.storeSale) : '—'}</td>
+                        <td class="py-2 px-2 text-right font-bold text-indigo-700 whitespace-nowrap">${formatIndianShort(sums.storeSale)}</td>
+                        <td class="py-2 px-2 text-right text-slate-700 whitespace-nowrap">${formatIndianShort(sums.bajaj)}</td>
+                        <td class="py-2 px-2 text-right text-slate-700 whitespace-nowrap">${formatIndianShort(sums.paytm)}</td>
+                        <td class="py-2 px-2 text-right font-semibold text-emerald-700 whitespace-nowrap">${sums.apple}</td>
+                        <td class="py-2 px-3 text-right whitespace-nowrap">${pctBadge}</td>
+                    </tr>
+                `;
+            });
+            el.dayLogStoreBreakdown.innerHTML = rowsHtml;
+        }
+
+        function renderDayLog() {
+            renderDayLogMasterBoard();
+
+            if (entries.length === 0) {
+                el.dayLogContainer.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300 space-y-2">
+                        <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+                            <i data-lucide="calendar-plus" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="text-sm font-bold text-slate-800">No Daily Entries Yet</h4>
+                        <p class="text-xs text-slate-500">Select a store and add your first daily sale to see day-wise logs here.</p>
+                    </div>
+                `;
+                if (window.lucide) window.lucide.createIcons();
+                return;
+            }
+
+            const grouped = {};
+            entries.forEach(item => {
+                if (!grouped[item.date]) grouped[item.date] = [];
+                grouped[item.date].push(item);
+            });
+
+            const sortedDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+
+            let html = '';
+            sortedDates.forEach(dateStr => {
+                const dayItems = grouped[dateStr].sort((a, b) => STORES.indexOf(a.store) - STORES.indexOf(b.store));
+                const sub = sumEntries(dayItems);
+
+                html += `
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-extrabold tabular-nums">${formatShortDate(dateStr)}</span>
+                                <span class="text-xs font-semibold text-slate-500 tabular-nums">${dayItems.length}/${STORES.length} stores</span>
+                            </div>
+                            <button type="button" data-copy-date="${escapeHtml(dateStr)}" class="copy-day-btn px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1 transition">
+                                <i data-lucide="copy" class="w-3 h-3"></i>
+                                <span>Copy Day Report</span>
+                            </button>
+                        </div>
+
+                        <div class="divide-y divide-slate-100">
+                            ${dayItems.map(item => `
+                                <div class="p-3.5 hover:bg-slate-50/70 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                    <div class="min-w-0">
+                                        <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.store)}</div>
+                                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs tabular-nums">
+                                            <span class="font-bold text-indigo-700">Sale: ${formatIndianShort(item.storeSale)}</span>
+                                            <span class="text-slate-600">Bajaj: <b class="text-slate-800">${formatIndianShort(item.bajaj)}</b></span>
+                                            <span class="text-slate-600">Paytm: <b class="text-slate-800">${formatIndianShort(item.paytm)}</b></span>
+                                            <span class="text-emerald-700 font-bold">Apple: ${item.apple}</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <button type="button" data-edit-id="${escapeHtml(item.id)}" class="edit-entry-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 text-xs font-bold transition">Edit</button>
+                                        <button type="button" data-delete-id="${escapeHtml(item.id)}" class="delete-entry-btn px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">Delete</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <div class="px-4 py-2.5 bg-indigo-50/60 border-t border-indigo-100 flex flex-wrap items-center justify-between gap-2 text-xs font-bold tabular-nums">
+                            <span class="text-indigo-950">Day Total:</span>
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <span class="text-indigo-700">Sale ${formatIndianShort(sub.storeSale)}</span>
+                                <span class="text-amber-700">Bajaj ${formatIndianShort(sub.bajaj)}</span>
+                                <span class="text-sky-700">Paytm ${formatIndianShort(sub.paytm)}</span>
+                                <span class="text-emerald-700">Apple ${sub.apple}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            el.dayLogContainer.innerHTML = html;
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function renderStoreSummary() {
+            const list = getFilteredEntries(storeSummaryScope);
+            if (storeSummaryScope === 'all') {
+                el.storeSummaryPeriodNote.textContent = 'Showing Total Achievement (Till Date)';
+            } else if (storeSummaryScope === 'month') {
+                el.storeSummaryPeriodNote.textContent = `Showing Month of ${formatMonthLabel(selectedDate)}`;
+            } else {
+                el.storeSummaryPeriodNote.textContent = `Showing Selected Day (${formatShortDate(selectedDate)})`;
+            }
+
+            let grandSale = 0, grandBajaj = 0, grandPaytm = 0, grandApple = 0, grandTarget = 0;
+            let bodyHtml = '';
+
+            STORES.forEach(store => {
+                const items = list.filter(x => x.store === store);
+                const sums = sumEntries(items);
+                const days = new Set(items.map(x => x.date)).size;
+                const t = getStoreTarget(store);
+                const pct = calcPct(sums.storeSale, t.storeSale);
+
+                grandSale += sums.storeSale;
+                grandBajaj += sums.bajaj;
+                grandPaytm += sums.paytm;
+                grandApple += sums.apple;
+                grandTarget += t.storeSale;
+
+                const pctBadge = t.storeSale > 0
+                    ? `<span class="px-1.5 py-0.5 rounded font-bold text-[10px] ${pct >= 100 ? 'bg-emerald-100 text-emerald-700' : pct >= 50 ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-700'}">${pct}%</span>`
+                    : '<span class="text-slate-400">—</span>';
+
+                bodyHtml += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3">
+                            <div class="font-bold text-slate-900 whitespace-nowrap">${escapeHtml(store)}</div>
+                            <div class="text-[10px] text-slate-400">${days} ${days === 1 ? 'day' : 'days'}</div>
+                        </td>
+                        <td class="py-2.5 px-2 text-right text-slate-500 whitespace-nowrap">${t.storeSale > 0 ? formatIndianShort(t.storeSale) : '—'}</td>
+                        <td class="py-2.5 px-2 text-right font-bold text-indigo-700 whitespace-nowrap">${formatIndianShort(sums.storeSale)}</td>
+                        <td class="py-2.5 px-2 text-right text-slate-700 whitespace-nowrap">${formatIndianShort(sums.bajaj)}</td>
+                        <td class="py-2.5 px-2 text-right text-slate-700 whitespace-nowrap">${formatIndianShort(sums.paytm)}</td>
+                        <td class="py-2.5 px-2 text-right font-bold text-emerald-700 whitespace-nowrap">${sums.apple}</td>
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap">${pctBadge}</td>
+                    </tr>
+                `;
+            });
+
+            el.storeSummaryBody.innerHTML = bodyHtml;
+
+            const grandPct = calcPct(grandSale, grandTarget);
+            el.storeSummaryFoot.innerHTML = `
+                <tr>
+                    <td class="py-3 px-3">GRAND TOTAL</td>
+                    <td class="py-3 px-2 text-right text-indigo-200 whitespace-nowrap">${grandTarget > 0 ? formatIndianShort(grandTarget) : '—'}</td>
+                    <td class="py-3 px-2 text-right whitespace-nowrap">${formatIndianShort(grandSale)}</td>
+                    <td class="py-3 px-2 text-right whitespace-nowrap">${formatIndianShort(grandBajaj)}</td>
+                    <td class="py-3 px-2 text-right whitespace-nowrap">${formatIndianShort(grandPaytm)}</td>
+                    <td class="py-3 px-2 text-right whitespace-nowrap">${grandApple}</td>
+                    <td class="py-3 px-3 text-right text-emerald-300 whitespace-nowrap">${grandTarget > 0 ? grandPct + '%' : '—'}</td>
+                </tr>
+            `;
+        }
+
+        function renderAll() {
+            el.formDate.value = selectedDate;
+            el.formDateShort.textContent = `(${formatShortDate(selectedDate)})`;
+            renderTotalAchievementBoard();
+            renderKPIs();
+            renderStoreDropdown();
+            renderSelectedStoreAchievement();
+            renderDayLog();
+            renderStoreSummary();
+        }
+
+        // ---------------------------------------------------------
+        // 8B. TARGETS MODAL HELPERS (SINGLE STORE SELECTOR)
+        // ---------------------------------------------------------
+        function renderTargetStoreDropdown(selectedStoreName = '') {
+            let setCount = 0;
+            let html = '<option value="">-- Select a Store --</option>';
+            STORES.forEach(store => {
+                const t = getStoreTarget(store);
+                const hasTarget = (t.storeSale > 0 || t.bajaj > 0 || t.paytm > 0 || t.apple > 0);
+                if (hasTarget) setCount += 1;
+                const label = hasTarget ? `✓ ${store}` : store;
+                html += `<option value="${escapeHtml(store)}">${escapeHtml(label)}</option>`;
+            });
+            el.targetStoreSelect.innerHTML = html;
+            if (selectedStoreName && STORES.includes(selectedStoreName)) {
+                el.targetStoreSelect.value = selectedStoreName;
+            }
+            el.targetStoreProgressBadge.textContent = `${setCount}/${STORES.length} targets set`;
+        }
+
+        function loadSelectedStoreTargetFields() {
+            const store = el.targetStoreSelect.value;
+            el.targetsError.classList.add('hidden');
+            if (!store || !STORES.includes(store)) {
+                el.targetFieldsWrap.classList.add('hidden');
+                el.tgtSaleInput.value = '';
+                el.tgtBajajInput.value = '';
+                el.tgtPaytmInput.value = '';
+                el.tgtAppleInput.value = '';
+                updateTargetsModalLiveTotals();
+                return;
+            }
+            const t = getStoreTarget(store);
+            el.tgtSaleInput.value = amountToEditableText(t.storeSale);
+            el.tgtBajajInput.value = amountToEditableText(t.bajaj);
+            el.tgtPaytmInput.value = amountToEditableText(t.paytm);
+            el.tgtAppleInput.value = t.apple ? String(t.apple) : '';
+            el.targetFieldsWrap.classList.remove('hidden');
+            updateTargetsModalLiveTotals();
+        }
+
+        function updateTargetsModalLiveTotals() {
+            const activeStore = el.targetStoreSelect.value;
+            let sumSale = 0, sumBajaj = 0, sumPaytm = 0, sumApple = 0;
+            STORES.forEach(store => {
+                if (store === activeStore) {
+                    const sVal = parseIndianAmount(el.tgtSaleInput.value);
+                    const bVal = parseIndianAmount(el.tgtBajajInput.value);
+                    const pVal = parseIndianAmount(el.tgtPaytmInput.value);
+                    const aVal = parseInt(el.tgtAppleInput.value, 10) || 0;
+                    if (sVal.valid) sumSale += sVal.value;
+                    if (bVal.valid) sumBajaj += bVal.value;
+                    if (pVal.valid) sumPaytm += pVal.value;
+                    sumApple += aVal;
+                } else {
+                    const t = getStoreTarget(store);
+                    sumSale += t.storeSale;
+                    sumBajaj += t.bajaj;
+                    sumPaytm += t.paytm;
+                    sumApple += t.apple;
+                }
+            });
+            el.targetsLiveTotalText.textContent = `Sale ${formatIndianShort(sumSale)} • Bajaj ${formatIndianShort(sumBajaj)} • Paytm ${formatIndianShort(sumPaytm)} • Apple ${sumApple}`;
+        }
+
+        function openTargetsModal() {
+            el.targetsError.classList.add('hidden');
+            renderTargetStoreDropdown('');
+            loadSelectedStoreTargetFields();
+            el.targetsModal.classList.remove('hidden');
+            el.targetsModal.classList.add('flex');
+        }
+
+        function closeTargetsModal() {
+            el.targetsModal.classList.add('hidden');
+            el.targetsModal.classList.remove('flex');
+        }
+
+        // ---------------------------------------------------------
+        // 9. FORM HELPERS (LIVE PREVIEWS, RESET, EDIT)
+        // ---------------------------------------------------------
+        function updateAmountPreview(inputEl, previewEl, defaultHint) {
+            const raw = inputEl.value.trim();
+            if (!raw) {
+                previewEl.textContent = defaultHint;
+                previewEl.className = 'text-[11px] text-slate-400 mt-1 tabular-nums';
+                return;
+            }
+            const parsed = parseIndianAmount(raw);
+            if (!parsed.valid) {
+                previewEl.textContent = 'Invalid format — try 10L, 1.2Cr, or 50K';
+                previewEl.className = 'text-[11px] text-rose-600 font-semibold mt-1 tabular-nums';
+            } else {
+                previewEl.textContent = `= ${formatIndianShort(parsed.value)} (${formatIndianExact(parsed.value)})`;
+                previewEl.className = 'text-[11px] text-indigo-600 font-semibold mt-1 tabular-nums';
+            }
+        }
+
+        function resetEntryForm() {
+            el.editEntryId.value = '';
+            el.formHeading.textContent = 'Add Daily Entry';
+            el.btnSaveEntryText.textContent = 'Save Daily Entry';
+            el.btnCancelEdit.classList.add('hidden');
+            el.formStore.value = '';
+            el.formStoreSale.value = '';
+            el.formBajaj.value = '';
+            el.formPaytm.value = '';
+            el.formApple.value = '';
+            el.formError.classList.add('hidden');
+            renderSelectedStoreAchievement();
+            updateAmountPreview(el.formStoreSale, el.previewStoreSale, 'e.g., 10L = ₹10.00 L');
+            updateAmountPreview(el.formBajaj, el.previewBajaj, 'Optional (0 if empty)');
+            updateAmountPreview(el.formPaytm, el.previewPaytm, 'Optional (0 if empty)');
+        }
+
+        function loadEntryIntoForm(item) {
+            selectedDate = item.date;
+            el.formDate.value = item.date;
+            el.formDateShort.textContent = `(${formatShortDate(item.date)})`;
+            renderStoreDropdown();
+            el.editEntryId.value = item.id;
+            el.formStore.value = item.store;
+            el.formStoreSale.value = amountToEditableText(item.storeSale);
+            el.formBajaj.value = amountToEditableText(item.bajaj);
+            el.formPaytm.value = amountToEditableText(item.paytm);
+            el.formApple.value = item.apple ? String(item.apple) : '';
+            el.formHeading.textContent = 'Edit Daily Entry';
+            el.btnSaveEntryText.textContent = 'Update Entry';
+            el.btnCancelEdit.classList.remove('hidden');
+            el.formError.classList.add('hidden');
+
+            renderSelectedStoreAchievement();
+            updateAmountPreview(el.formStoreSale, el.previewStoreSale, 'e.g., 10L = ₹10.00 L');
+            updateAmountPreview(el.formBajaj, el.previewBajaj, 'Optional (0 if empty)');
+            updateAmountPreview(el.formPaytm, el.previewPaytm, 'Optional (0 if empty)');
+
+            setMobileTab('entry');
+            el.entrySection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // ---------------------------------------------------------
+        // 10. WHATSAPP REPORT & CSV EXPORT
+        // ---------------------------------------------------------
+        function buildWhatsAppReportForDate(dateStr) {
+            const dayItems = entries
+                .filter(item => item.date === dateStr)
+                .sort((a, b) => STORES.indexOf(a.store) - STORES.indexOf(b.store));
+
+            if (dayItems.length === 0) return '';
+
+            const sub = sumEntries(dayItems);
+
+            const lines = [
+                `📊 *Daily Store Sales Report*`,
+                `📅 Date: *${formatShortDate(dateStr)}* (${dayItems.length}/${STORES.length} stores)`,
+                `────────────────────`
+            ];
+
+            dayItems.forEach((item, idx) => {
+                lines.push(
+                    `${idx + 1}. *${item.store}*`,
+                    `   Sale: ${formatIndianShort(item.storeSale)} | Bajaj: ${formatIndianShort(item.bajaj)} | Paytm: ${formatIndianShort(item.paytm)} | Apple: ${item.apple}`
+                );
+            });
+
+            lines.push(
+                `────────────────────`,
+                `*DAY TOTAL (${formatShortDate(dateStr)}):*`,
+                `💰 Store Sale: *${formatIndianShort(sub.storeSale)}*`,
+                `💳 Bajaj Finance: *${formatIndianShort(sub.bajaj)}*`,
+                `📱 Paytm Value: *${formatIndianShort(sub.paytm)}*`,
+                `🍎 Apple Count: *${sub.apple}*`
+            );
+
+            const ach = getTillDateTotals();
+            const tgt = getTotalTargets();
+            const fmtAchLine = (icon, label, achStr, tgtNum, tgtStr, pct) => {
+                return tgtNum > 0
+                    ? `${icon} ${label}: *${achStr}* / ${tgtStr} (*${pct}%*)`
+                    : `${icon} ${label}: *${achStr}*`;
+            };
+
+            lines.push(
+                `────────────────────`,
+                `🏆 *TOTAL ACHIEVEMENT (TILL DATE - ${ach.daysCount} ${ach.daysCount === 1 ? 'Day' : 'Days'}):*`,
+                fmtAchLine('💰', 'Store Sale', formatIndianShort(ach.storeSale), tgt.storeSale, formatIndianShort(tgt.storeSale), calcPct(ach.storeSale, tgt.storeSale)),
+                fmtAchLine('💳', 'Bajaj Finance', formatIndianShort(ach.bajaj), tgt.bajaj, formatIndianShort(tgt.bajaj), calcPct(ach.bajaj, tgt.bajaj)),
+                fmtAchLine('📱', 'Paytm Value', formatIndianShort(ach.paytm), tgt.paytm, formatIndianShort(tgt.paytm), calcPct(ach.paytm, tgt.paytm)),
+                fmtAchLine('🍎', 'Apple Count', String(ach.apple), tgt.apple, String(tgt.apple), calcPct(ach.apple, tgt.apple))
+            );
+
+            return lines.join('\n');
+        }
+
+        function exportCsv() {
+            if (entries.length === 0) {
+                showToast('No entries to export yet.', true);
+                return;
+            }
+            const header = ['Date (DD/MM/YY)', 'Store Name', 'Store Sale (INR)', 'Store Sale (Short)', 'Bajaj Finance (INR)', 'Paytm Value (INR)', 'Apple Count'];
+            const sorted = entries.slice().sort((a, b) => b.date.localeCompare(a.date));
+            const rows = sorted.map(item => [
+                formatShortDate(item.date),
+                `"${String(item.store).replace(/"/g, '""')}"`,
+                item.storeSale,
+                `"${formatIndianShort(item.storeSale)}"`,
+                item.bajaj,
+                item.paytm,
+                item.apple
+            ]);
+            const csv = [header.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `daily_store_sales_${getTodayISO()}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('CSV backup downloaded!');
+        }
+
+        // ---------------------------------------------------------
+        // 11. RESPONSIVE TAB MANAGEMENT (DESKTOP + MOBILE)
+        // ---------------------------------------------------------
+        function setDesktopView(view) {
+            desktopView = view;
+            if (view === 'daylog') {
+                el.desktopTabDayLog.className = 'py-2 px-3 rounded-xl text-xs font-bold bg-indigo-600 text-white transition inline-flex items-center justify-center gap-1.5';
+                el.desktopTabStoreSummary.className = 'py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition inline-flex items-center justify-center gap-1.5';
+            } else {
+                el.desktopTabStoreSummary.className = 'py-2 px-3 rounded-xl text-xs font-bold bg-indigo-600 text-white transition inline-flex items-center justify-center gap-1.5';
+                el.desktopTabDayLog.className = 'py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition inline-flex items-center justify-center gap-1.5';
+            }
+            applyResponsiveLayout();
+        }
+
+        function setMobileTab(tab) {
+            mobileTab = tab;
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                const isActive = btn.dataset.mobileTab === tab;
+                btn.className = isActive
+                    ? 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-indigo-600 bg-indigo-50 font-bold transition'
+                    : 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 font-medium transition';
+            });
+            applyResponsiveLayout();
+        }
+
+        function applyResponsiveLayout() {
+            const isMobile = window.innerWidth < 768;
+            if (!isMobile) {
+                el.summarySection.classList.remove('hidden');
+                el.entrySection.classList.remove('hidden');
+                el.recordsSection.classList.remove('hidden');
+                el.dayLogView.classList.toggle('hidden', desktopView !== 'daylog');
+                el.storeSummaryView.classList.toggle('hidden', desktopView !== 'stores');
+            } else {
+                el.summarySection.classList.toggle('hidden', mobileTab !== 'summary');
+                el.entrySection.classList.toggle('hidden', mobileTab !== 'entry');
+                el.recordsSection.classList.toggle('hidden', mobileTab !== 'daylog' && mobileTab !== 'stores');
+                el.dayLogView.classList.toggle('hidden', mobileTab !== 'daylog');
+                el.storeSummaryView.classList.toggle('hidden', mobileTab !== 'stores');
+            }
+        }
+
+        // ---------------------------------------------------------
+        // 12. EVENT LISTENERS
+        // ---------------------------------------------------------
+        function bindEvents() {
+            el.btnCloseSmsBanner.addEventListener('click', hideSmsBanner);
+            el.btnAutoFillOtp.addEventListener('click', () => {
+                if (!activeOtpCode) return;
+                el.otpCodeInput.value = activeOtpCode;
+                verifyOtpNow();
+            });
+
+            el.otpPhoneInput.addEventListener('input', () => {
+                const digits = normalizeIndianPhone(el.otpPhoneInput.value);
+                if (digits.length === 10) {
+                    el.otpPhoneInput.value = digits;
+                }
+            });
+
+            el.otpPhoneForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                triggerSendOtp(el.otpPhoneInput.value);
+            });
+
+            el.btnSendOtp.addEventListener('click', (e) => {
+                e.preventDefault();
+                triggerSendOtp(el.otpPhoneInput.value);
+            });
+
+            el.btnChangePhone.addEventListener('click', resetOtpStep);
+
+            el.btnResendOtp.addEventListener('click', () => {
+                if (pendingOtpPhone) triggerSendOtp(pendingOtpPhone);
+            });
+
+            el.otpCodeInput.addEventListener('input', () => {
+                el.otpCodeInput.value = el.otpCodeInput.value.replace(/\D/g, '').slice(0, 6);
+            });
+
+            el.otpVerifyForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                verifyOtpNow();
+            });
+
+            el.btnVerifyOtp.addEventListener('click', (e) => {
+                e.preventDefault();
+                verifyOtpNow();
+            });
+
+            // Header & Targets Modal Actions
+            el.btnOpenTargets.addEventListener('click', openTargetsModal);
+            document.querySelectorAll('.open-targets-trigger').forEach(btn => {
+                btn.addEventListener('click', openTargetsModal);
+            });
+            el.btnCloseTargetsModal.addEventListener('click', closeTargetsModal);
+            el.btnCancelTargets.addEventListener('click', closeTargetsModal);
+            el.targetStoreSelect.addEventListener('change', loadSelectedStoreTargetFields);
+            el.tgtAppleInput.addEventListener('input', () => {
+                el.tgtAppleInput.value = el.tgtAppleInput.value.replace(/\D/g, '');
+                updateTargetsModalLiveTotals();
+            });
+            [el.tgtSaleInput, el.tgtBajajInput, el.tgtPaytmInput].forEach(inp => {
+                inp.addEventListener('input', updateTargetsModalLiveTotals);
+            });
+            el.btnToggleDayLogStores.addEventListener('click', () => {
+                showDayLogStoreBreakdown = !showDayLogStoreBreakdown;
+                renderDayLogMasterBoard();
+            });
+
+            el.targetsForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                el.targetsError.classList.add('hidden');
+                const store = el.targetStoreSelect.value;
+
+                if (!store || !STORES.includes(store)) {
+                    el.targetsError.textContent = 'Please select a Target Store Name first.';
+                    el.targetsError.classList.remove('hidden');
+                    el.targetStoreSelect.focus();
+                    return;
+                }
+
+                const saleP = parseIndianAmount(el.tgtSaleInput.value);
+                const bajajP = parseIndianAmount(el.tgtBajajInput.value);
+                const paytmP = parseIndianAmount(el.tgtPaytmInput.value);
+                const appleVal = parseInt(el.tgtAppleInput.value, 10) || 0;
+
+                if (!saleP.valid || !bajajP.valid || !paytmP.valid) {
+                    el.targetsError.textContent = `Invalid target format for ${store}. Use values like 50L, 1.2Cr, or 20K.`;
+                    el.targetsError.classList.remove('hidden');
+                    return;
+                }
+
+                storeTargets[store] = {
+                    storeSale: saleP.value,
+                    bajaj: bajajP.value,
+                    paytm: paytmP.value,
+                    apple: appleVal
+                };
+
+                saveTargetsToCloud(storeTargets);
+                renderTargetStoreDropdown(store);
+                updateTargetsModalLiveTotals();
+                renderAll();
+                showToast(`Target saved for ${store}!`);
+            });
+
+            el.btnCopyWhatsApp.addEventListener('click', () => {
+                const text = buildWhatsAppReportForDate(selectedDate);
+                if (!text) {
+                    showToast(`No entries on ${formatShortDate(selectedDate)} to copy.`, true);
+                    return;
+                }
+                copyToClipboard(text, `WhatsApp report copied for ${formatShortDate(selectedDate)}!`);
+            });
+
+            el.btnExportCsv.addEventListener('click', exportCsv);
+
+            el.btnLogout.addEventListener('click', () => {
+                resetOtpStep();
+                el.loginOverlay.classList.remove('hidden');
+                showToast('App locked');
+            });
+
+            // Help Modal
+            const closeHelp = () => {
+                el.helpModal.classList.add('hidden');
+                el.helpModal.classList.remove('flex');
+            };
+            el.btnHelpGuide.addEventListener('click', () => {
+                el.helpModal.classList.remove('hidden');
+                el.helpModal.classList.add('flex');
+            });
+            el.btnCloseHelpModal.addEventListener('click', closeHelp);
+            el.btnGotItHelp.addEventListener('click', closeHelp);
+
+            // Confirm Modal
+            el.btnConfirmCancel.addEventListener('click', closeConfirmModal);
+            el.btnConfirmOk.addEventListener('click', () => {
+                const fn = confirmCallback;
+                closeConfirmModal();
+                if (typeof fn === 'function') fn();
+            });
+
+            // Period Filter Buttons
+            document.querySelectorAll('.period-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    activePeriod = btn.dataset.period;
+                    document.querySelectorAll('.period-btn').forEach(b => {
+                        const active = b.dataset.period === activePeriod;
+                        b.className = active
+                            ? 'period-btn px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 text-white transition'
+                            : 'period-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+                    });
+                    renderKPIs();
+                });
+            });
+
+            // Store-Wise Summary Scope Buttons
+            document.querySelectorAll('.store-scope-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    storeSummaryScope = btn.dataset.storeScope;
+                    document.querySelectorAll('.store-scope-btn').forEach(b => {
+                        const active = b.dataset.storeScope === storeSummaryScope;
+                        b.className = active
+                            ? 'store-scope-btn px-2.5 py-1 text-[11px] font-bold rounded-lg bg-indigo-600 text-white transition'
+                            : 'store-scope-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+                    });
+                    renderStoreSummary();
+                });
+            });
+
+            // Show Selected Store's Cumulative Till-Date Achievement
+            el.formStore.addEventListener('change', renderSelectedStoreAchievement);
+
+            // Desktop Tabs & Mobile Bottom Nav
+            el.desktopTabDayLog.addEventListener('click', () => setDesktopView('daylog'));
+            el.desktopTabStoreSummary.addEventListener('click', () => setDesktopView('stores'));
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                btn.addEventListener('click', () => setMobileTab(btn.dataset.mobileTab));
+            });
+            window.addEventListener('resize', applyResponsiveLayout);
+
+            // Form Date
+            el.formDate.addEventListener('change', () => {
+                if (el.formDate.value) {
+                    selectedDate = el.formDate.value;
+                    renderAll();
+                }
+            });
+            el.btnTodayDate.addEventListener('click', () => {
+                selectedDate = getTodayISO();
+                renderAll();
+            });
+
+            // Quick Unit Buttons (K / L / Cr)
+            document.querySelectorAll('.unit-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = document.getElementById(btn.dataset.target);
+                    if (!target) return;
+                    const unit = btn.dataset.unit;
+                    const numericPart = target.value.replace(/[^0-9.]/g, '');
+                    target.value = numericPart ? `${numericPart}${unit}` : `1${unit}`;
+                    target.dispatchEvent(new Event('input'));
+                    target.focus();
+                });
+            });
+
+            // Live Previews
+            el.formStoreSale.addEventListener('input', () => updateAmountPreview(el.formStoreSale, el.previewStoreSale, 'e.g., 10L = ₹10.00 L'));
+            el.formBajaj.addEventListener('input', () => updateAmountPreview(el.formBajaj, el.previewBajaj, 'Optional (0 if empty)'));
+            el.formPaytm.addEventListener('input', () => updateAmountPreview(el.formPaytm, el.previewPaytm, 'Optional (0 if empty)'));
+
+            // Apple Count Input & Stepper
+            el.formApple.addEventListener('input', () => {
+                el.formApple.value = el.formApple.value.replace(/\D/g, '');
+            });
+            el.btnAppleMinus.addEventListener('click', () => {
+                const current = parseInt(el.formApple.value, 10) || 0;
+                const next = Math.max(0, current - 1);
+                el.formApple.value = next === 0 ? '' : String(next);
+            });
+            el.btnApplePlus.addEventListener('click', () => {
+                const current = parseInt(el.formApple.value, 10) || 0;
+                el.formApple.value = String(current + 1);
+            });
+
+            el.btnCancelEdit.addEventListener('click', resetEntryForm);
+
+            // Entry Form Submit
+            el.entryForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                el.formError.classList.add('hidden');
+
+                const date = el.formDate.value || getTodayISO();
+                const store = el.formStore.value;
+
+                if (!store || !STORES.includes(store)) {
+                    el.formError.textContent = 'Please select a Store from the dropdown.';
+                    el.formError.classList.remove('hidden');
+                    el.formStore.focus();
+                    return;
+                }
+
+                const saleParsed = parseIndianAmount(el.formStoreSale.value);
+                const bajajParsed = parseIndianAmount(el.formBajaj.value);
+                const paytmParsed = parseIndianAmount(el.formPaytm.value);
+                const appleCount = parseInt(el.formApple.value, 10) || 0;
+
+                if (!saleParsed.valid) {
+                    el.formError.textContent = 'Invalid Store Sale value. Use numbers like 10L, 1.2Cr, or 50K.';
+                    el.formError.classList.remove('hidden');
+                    el.formStoreSale.focus();
+                    return;
+                }
+                if (!bajajParsed.valid) {
+                    el.formError.textContent = 'Invalid Bajaj Finance value. Use numbers like 3.5L or 50K.';
+                    el.formError.classList.remove('hidden');
+                    el.formBajaj.focus();
+                    return;
+                }
+                if (!paytmParsed.valid) {
+                    el.formError.textContent = 'Invalid Paytm value. Use numbers like 1.2L or 40K.';
+                    el.formError.classList.remove('hidden');
+                    el.formPaytm.focus();
+                    return;
+                }
+                if (saleParsed.value === 0 && bajajParsed.value === 0 && paytmParsed.value === 0 && appleCount === 0) {
+                    el.formError.textContent = 'Please enter at least one value (Store Sale, Bajaj Finance, Paytm, or Apple Count).';
+                    el.formError.classList.remove('hidden');
+                    return;
+                }
+
+                const editId = el.editEntryId.value;
+                const existingSameIdx = entries.findIndex(item => item.date === date && item.store === store && item.id !== editId);
+                let savedEntry = null;
+
+                if (editId) {
+                    const idx = entries.findIndex(item => item.id === editId);
+                    if (idx !== -1) {
+                        entries[idx] = {
+                            ...entries[idx],
+                            date,
+                            store,
+                            storeSale: saleParsed.value,
+                            bajaj: bajajParsed.value,
+                            paytm: paytmParsed.value,
+                            apple: appleCount,
+                            updatedAt: Date.now()
+                        };
+                        savedEntry = entries[idx];
+                    }
+                    if (existingSameIdx !== -1) {
+                        const dupId = entries[existingSameIdx].id;
+                        entries.splice(existingSameIdx, 1);
+                        deleteEntryFromCloud(dupId);
+                    }
+                    showToast(`Updated ${store} (${formatShortDate(date)})`);
+                } else if (existingSameIdx !== -1) {
+                    entries[existingSameIdx] = {
+                        ...entries[existingSameIdx],
+                        storeSale: saleParsed.value,
+                        bajaj: bajajParsed.value,
+                        paytm: paytmParsed.value,
+                        apple: appleCount,
+                        updatedAt: Date.now()
+                    };
+                    savedEntry = entries[existingSameIdx];
+                    showToast(`Updated ${store} for ${formatShortDate(date)}`);
+                } else {
+                    savedEntry = {
+                        id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                        date,
+                        store,
+                        storeSale: saleParsed.value,
+                        bajaj: bajajParsed.value,
+                        paytm: paytmParsed.value,
+                        apple: appleCount,
+                        createdAt: Date.now()
+                    };
+                    entries.push(savedEntry);
+                    showToast(`Saved ${store} (${formatIndianShort(saleParsed.value)})`);
+                }
+
+                selectedDate = date;
+                if (savedEntry) saveEntryToCloud(savedEntry);
+                resetEntryForm();
+                renderAll();
+            });
+
+            // Day Log Event Delegation
+            el.dayLogContainer.addEventListener('click', (e) => {
+                const copyBtn = e.target.closest('.copy-day-btn');
+                if (copyBtn) {
+                    const dt = copyBtn.dataset.copyDate;
+                    const report = buildWhatsAppReportForDate(dt);
+                    if (report) copyToClipboard(report, `Copied report for ${formatShortDate(dt)}!`);
+                    return;
+                }
+
+                const editBtn = e.target.closest('.edit-entry-btn');
+                if (editBtn) {
+                    const item = entries.find(x => x.id === editBtn.dataset.editId);
+                    if (item) loadEntryIntoForm(item);
+                    return;
+                }
+
+                const delBtn = e.target.closest('.delete-entry-btn');
+                if (delBtn) {
+                    const id = delBtn.dataset.deleteId;
+                    const item = entries.find(x => x.id === id);
+                    if (!item) return;
+                    openConfirmModal(
+                        'Delete Entry?',
+                        `Remove ${item.store} (${formatShortDate(item.date)})?`,
+                        () => {
+                            entries = entries.filter(x => x.id !== id);
+                            deleteEntryFromCloud(id);
+                            renderAll();
+                            showToast('Entry deleted');
+                        }
+                    );
+                }
+            });
+
+            // Clear All
+            const handleClearAll = () => {
+                if (entries.length === 0) {
+                    showToast('No entries to clear.', true);
+                    return;
+                }
+                openConfirmModal(
+                    'Clear All Data?',
+                    'This will delete all saved daily sales entries. Export CSV first if you want a backup.',
+                    () => {
+                        const allIds = entries.map(x => x.id);
+                        entries = [];
+                        allIds.forEach(id => deleteEntryFromCloud(id));
+                        resetEntryForm();
+                        renderAll();
+                        showToast('All entries cleared');
+                    }
+                );
+            };
+            el.btnClearAllTrigger.addEventListener('click', handleClearAll);
+            el.btnClearAllMobile.addEventListener('click', handleClearAll);
+        }
+
+        // ---------------------------------------------------------
+        // 13. INITIALIZE
+        // ---------------------------------------------------------
+        function init() {
+            try {
+                bindEvents();
+                renderAll();
+                applyResponsiveLayout();
+                initCloudStorage();
+                if (window.lucide) window.lucide.createIcons();
+            } catch (err) {
+                console.error('Init error:', err);
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>
+```
